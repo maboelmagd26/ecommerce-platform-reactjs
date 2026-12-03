@@ -38,10 +38,14 @@ const useCartStore = create((set, get) => ({
 
     if (!item) return;
 
-    // Prevent exceeding stock
-    if (newQuantity > item.stock) return;
+    // Prevent exceeding stock, handle NaN and Infinity, can't be less than one
+    if (
+      !Number.isInteger(newQuantity) ||
+      newQuantity > item.stock ||
+      newQuantity < 1
+    )
+      return;
 
-    // BUG: No check for newQuantity <= 0
     set({
       items: items.map((i) =>
         i.id === productId ? { ...i, quantity: newQuantity } : i,
