@@ -1,12 +1,15 @@
 import { Link } from "react-router-dom";
 import useCartStore from "../../cart/hooks/useCartStore";
 import useWishlistStore from "../../wishlist/hooks/useWishlistStore";
+import useCompareStore from "../../compare/hooks/useCompareStore";
 
 export default function ProductCard({ product }) {
   const addToCart = useCartStore((s) => s.addToCart);
   const toggleWishList = useWishlistStore((s) => s.toggleWishList);
   const isInWishlist = useWishlistStore((s) => s.isInWishlist(product.id));
 
+  const toggleCompare = useCompareStore((s) => s.toggleCompare);
+  const isInCompareList = useCompareStore((s) => s.isInCompareList(product.id));
   const renderStars = (rating) => {
     const stars = [];
     const full = Math.floor(rating);
@@ -66,12 +69,12 @@ export default function ProductCard({ product }) {
           loading="lazy"
         />
         {product.stock <= 10 && product.stock > 0 && (
-          <span className="absolute top-3 left-3 bg-amber-500 text-white text-xs font-semibold px-2.5 py-1 rounded-full">
+          <span className="absolute bottom-3 right-3 bg-amber-500 text-white text-xs font-semibold px-2.5 py-1 rounded-full">
             Only {product.stock} left
           </span>
         )}
         {product.stock === 0 && (
-          <span className="absolute top-3 left-3 bg-red-500 text-white text-xs font-semibold px-2.5 py-1 rounded-full">
+          <span className="absolute bottom-3 right-3 bg-red-500 text-white text-xs font-semibold px-2.5 py-1 rounded-full">
             Out of Stock
           </span>
         )}
@@ -92,6 +95,62 @@ export default function ProductCard({ product }) {
               fillRule="evenodd"
               d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z"
               clipRule="evenodd"
+            />
+          </svg>
+        </button>
+
+        {/* balance button */}
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            toggleCompare(product.id);
+          }}
+          className={`absolute top-3 left-3 p-2 rounded-full shadow-md transition-all duration-200  ${isInCompareList ? "bg-amber-600 text-white" : "bg-white/90 text-gray-400 hover:text-amber-700"}`}
+        >
+          <svg className="w-4 h-4 fill-current" viewBox={"0 0 36 36"}>
+            <path
+              d={"M24,33H12a1,1,0,0,1,0-2H24a1,1,0,0,1,0,2Z"}
+              className={"clr-i-outline clr-i-outline-path-1"}
+            />
+            <rect
+              x="17"
+              y="9"
+              className={"clr-i-outline clr-i-outline-path-2 w-0.5 h-6"}
+            />
+            <path
+              d={"M28,7H8A1,1,0,0,1,8,5H28a1,1,0,0,1,0,2Z"}
+              className={"clr-i-outline clr-i-outline-path-3"}
+            />
+            <path
+              d={
+                "M26.93,24.79a7.23,7.23,0,0,1-5.81-2.89l-.6-.8,1.59-1.21.6.8a5.28,5.28,0,0,0,8.42,0l.6-.8,1.59,1.21-.6.8A7.23,7.23,0,0,1,26.93,24.79Z"
+              }
+              className={"clr-i-outline clr-i-outline-path-4"}
+            />
+            <path
+              d={
+                "M30.51,19.25a.8.8,0,0,1-.73-.48L26.93,12.2l-2.85,6.57a.8.8,0,0,1-1.47-.64L26.2,9.87a.83.83,0,0,1,1.47,0l3.58,8.26a.8.8,0,0,1-.73,1.12Z"
+              }
+              className={"clr-i-outline clr-i-outline-path-5"}
+            />
+            <path
+              d={
+                "M9.68,24.79A7.23,7.23,0,0,1,3.88,21.9l-.6-.8L4.86,19.9l.6.8a5.28,5.28,0,0,0,8.42,0l.6-.8,1.59,1.21-.6.8A7.23,7.23,0,0,1,9.68,24.79Z"
+              }
+              className={"clr-i-outline clr-i-outline-path-6"}
+            />
+            <path
+              d={
+                "M13.26,19.25a.8.8,0,0,1-.73-.48L9.68,12.2,6.84,18.77a.8.8,0,0,1-1.47-.64L8.95,9.87a.83.83,0,0,1,1.47,0L14,18.13a.8.8,0,0,1-.73,1.12Z"
+              }
+              className={"clr-i-outline clr-i-outline-path-7"}
+            />
+            <rect
+              x={"0"}
+              y={"0"}
+              width={"36"}
+              height={"36"}
+              fillOpacity={"0"}
             />
           </svg>
         </button>
