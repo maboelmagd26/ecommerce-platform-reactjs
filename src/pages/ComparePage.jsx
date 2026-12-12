@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { getProducts } from "../features/products/services/productService";
+import useCompareStore from "../features/compare/hooks/useCompareStore";
 
 export default function ComparePage() {
   const [products, setProducts] = useState([]);
-  const [selectedProductA, setSelectedProductA] = useState("");
-  const [selectedProductB, setSelectedProductB] = useState("");
-
+  const compareList = useCompareStore((s) => s.cmpIdsList);
+  const setProductAtStore = useCompareStore((s) => s.setProductAtIndex);
   useEffect(() => {
     async function load() {
       const allProducts = await getProducts();
@@ -14,9 +14,8 @@ export default function ComparePage() {
     load();
   }, []);
 
-  // Comparison logic not implemented — student task
-  const productA = products.find((p) => p.id === Number(selectedProductA));
-  const productB = products.find((p) => p.id === Number(selectedProductB));
+  const productA = products.find((p) => p.id === Number(compareList[0]));
+  const productB = products.find((p) => p.id === Number(compareList[1]));
 
   const comparisonFields = [
     { label: "Price", key: "price", format: (v) => `$${v?.toFixed(2) || "—"}` },
@@ -45,8 +44,11 @@ export default function ComparePage() {
             Product A
           </label>
           <select
-            value={selectedProductA}
-            onChange={(e) => setSelectedProductA(e.target.value)}
+            value={compareList[0] ?? ""}
+            onChange={(e) => {
+              const val = e.target.value ? Number(e.target.value) : null;
+              setProductAtStore(val, 0);
+            }}
             className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
           >
             <option value="">Select a product...</option>
@@ -62,8 +64,11 @@ export default function ComparePage() {
             Product B
           </label>
           <select
-            value={selectedProductB}
-            onChange={(e) => setSelectedProductB(e.target.value)}
+            value={compareList[1] ?? ""}
+            onChange={(e) => {
+              const val = e.target.value ? Number(e.target.value) : null;
+              setProductAtStore(val, 1);
+            }}
             className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
           >
             <option value="">Select a product...</option>
