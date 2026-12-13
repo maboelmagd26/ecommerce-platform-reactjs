@@ -7,11 +7,8 @@ export default function CartPage() {
   const removeFromCart = useCartStore((s) => s.removeFromCart);
   const clearCart = useCartStore((s) => s.clearCart);
 
-  const totalPrice = items.reduce(
-    (sum, item) => sum + item.price * item.quantity,
-    0,
-  );
-  const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
+  const totalPrice = useCartStore((s) => s.getTotalPrice());
+  const totalItems = useCartStore((s) => s.getTotalItems());
 
   if (items.length === 0) {
     return (
@@ -151,7 +148,7 @@ export default function CartPage() {
             <div className="space-y-3 mb-6">
               <div className="flex justify-between text-sm text-gray-600">
                 <span>Subtotal ({totalItems} items)</span>
-                <span>${totalPrice.toFixed(2)}</span>
+                <span>${totalPrice?.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-sm text-gray-600">
                 <span>Shipping</span>
