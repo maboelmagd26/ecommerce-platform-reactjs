@@ -4,8 +4,7 @@ import useCartStore from "../features/cart/hooks/useCartStore";
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const items = useCartStore((s) => s.items);
-  const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
+  const totalItems = useCartStore((s) => s.getTotalItems);
 
   const links = [
     { to: "/", label: "Home" },
