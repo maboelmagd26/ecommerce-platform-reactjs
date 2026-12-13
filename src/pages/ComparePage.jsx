@@ -19,6 +19,7 @@ export default function ComparePage() {
 
   // Comparison logic not implemented — student task
   const productA = products.find((p) => p.id === Number(compareList[0]));
+  console.log(productA);
   const productB = products.find((p) => p.id === Number(compareList[1]));
 
   const comparisonFields = [
@@ -26,23 +27,43 @@ export default function ComparePage() {
       label: "Price",
       key: "price",
       format: (v) => `$${v?.toFixed(2) || "—"}`,
+      better: "low",
     },
     {
       label: "Category",
       key: "category",
       format: (v) => v || "—",
+      better: null,
     },
     {
       label: "Rating",
       key: "rating",
       format: (v) => (v ? `${v} / 5` : "—"),
+      better: "high",
     },
     {
       label: "Stock",
       key: "stock",
       format: (v) => (v != null ? `${v} units` : "—"),
+      better: "high",
     },
   ];
+
+  function getWinner(field, prodA, prodB) {
+    // edge cases : field.better, prodA, prodB
+    if (!field.better || !prodA || !prodB) return null;
+    const valA = prodA[field.key];
+    const valB = prodB[field.key];
+    if (!valA || !valB) return null;
+    if (field.better === "low") {
+      return valA < valB ? "A" : "B";
+    }
+    if (field.better === "high") {
+      return valA > valB ? "A" : "B";
+    }
+
+    return null;
+  }
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -200,22 +221,35 @@ export default function ComparePage() {
             </div>
 
             {/* Comparison Rows */}
-            {comparisonFields.map((field) => (
-              <div
-                key={field.key}
-                className="grid grid-cols-3 border-b border-gray-50 last:border-0"
-              >
-                <div className="p-4 bg-gray-50 text-sm font-medium text-gray-600">
-                  {field.label}
+            {comparisonFields.map((field) => {
+              const winner = getWinner(field, productA, productB);
+              return (
+                <div
+                  key={field.key}
+                  className="grid grid-cols-3 border-b border-gray-50 last:border-0"
+                >
+                  <div className="p-4 bg-gray-50 text-sm font-medium text-gray-600">
+                    {field.label}
+                  </div>
+                  <div
+                    className={`p-4 text-center text-sm text-gray-800 border-l border-gray-100 ${winner === "A" && "bg-green-600"}`}
+                  >
+                    {productA ? field.format(productA[field.key]) : "—"}
+                    {winner === "A" && (
+                      <span className="ml-1.5 text-xs">✔️</span>
+                    )}
+                  </div>
+                  <div
+                    className={`p-4 text-center text-sm text-gray-800 border-l border-gray-100 ${winner === "B" && "bg-green-600"}`}
+                  >
+                    {productB ? field.format(productB[field.key]) : "—"}
+                    {winner === "B" && (
+                      <span className="ml-1.5 text-xs">✔️</span>
+                    )}
+                  </div>
                 </div>
-                <div className="p-4 text-center text-sm text-gray-800 border-l border-gray-100">
-                  {productA ? field.format(productA[field.key]) : "—"}
-                </div>
-                <div className="p-4 text-center text-sm text-gray-800 border-l border-gray-100">
-                  {productB ? field.format(productB[field.key]) : "—"}
-                </div>
-              </div>
-            ))}
+              );
+            })}
 
             {/* Description */}
             <div className="grid grid-cols-3 border-t border-gray-100">
