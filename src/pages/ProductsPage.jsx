@@ -1,44 +1,95 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useReducer } from "react";
 import {
-  getProducts,
   getCategories,
+  filterProducts,
 } from "../features/products/services/productService";
 import ProductCard from "../features/products/components/ProductCard";
 
+const initialFilters = {
+  search: "",
+  category: "",
+  sortBy: "title",
+  sortOrder: "asc",
+  minPrice: 0,
+  maxPrice: Infinity,
+  page: 1,
+  limit: 8,
+};
+
+function reducer(state, action) {
+  switch (action.type) {
+    case "SET_SEARCH":
+      return {
+        ...state,
+        search: action.payload,
+        page: 1,
+      };
+    case "SET_CATEGORY":
+      return {
+        ...state,
+        category: action.payload,
+        page: 1,
+      };
+    case "SET_SORT":
+      return {
+        ...state,
+        sortBy: action.payload.by,
+        sortOrder: action.payload.order,
+        page: 1,
+      };
+    case "SET_PAGE":
+      return {
+        ...state,
+        page: action.payload,
+      };
+    case "RESET_FILTERS":
+      return initialFilters;
+    default:
+      return state;
+  }
+}
 export default function ProductsPage() {
-  const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [filters, dispatch] = useReducer(reducer, initialFilters);
+  const [results, setResults] = useState({
+    data: [],
+    page: 1,
+    total: 0,
+    totalPages: 0,
+    limit: 8,
+  });
 
-  // Basic state — not wired to filterProducts yet (student task)
-  const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("");
-  const [sortBy, setSortBy] = useState("title");
-  const [sortOrder, setSortOrder] = useState("asc");
-  const [currentPage, setCurrentPage] = useState(1);
-  const productsPerPage = 8;
-
+  // initial mount
   useEffect(() => {
-    async function load() {
-      setLoading(true);
-      // Currently just loads all products — students should use filterProducts()
-      const allProducts = await getProducts();
-      setProducts(allProducts);
+    async function loadCategories() {
       const cats = await getCategories();
       setCategories(cats);
-      // Simulate a short loading time so the spinner is visible
-      setTimeout(() => setLoading(false), 600);
     }
-    load();
+    loadCategories();
   }, []);
 
-  // Basic client-side pagination (not using filterProducts — student task)
-  const startIndex = (currentPage - 1) * productsPerPage;
-  const paginatedProducts = products.slice(
-    startIndex,
-    startIndex + productsPerPage,
-  );
-  const totalPages = Math.ceil(products.length / productsPerPage);
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      setLoading(true);
+      try {
+        const response = await filterProducts(filters);
+        if (!cancelled) {
+          setResults(response);
+        }
+      } catch (error) {
+        if (!cancelled) throw new Error(`Error ${error.status}`);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    load();
+    return () => {
+      // cleanup: runs on deps[] change or on unmount
+      cancelled = true;
+    };
+  }, [filters]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -46,7 +97,7 @@ export default function ProductsPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">All Products</h1>
         <p className="text-gray-500">
-          Browse our collection of {products.length} premium products
+          Browse our collection of {results.data.length} premium products
         </p>
       </div>
 
@@ -71,16 +122,20 @@ export default function ProductsPage() {
             <input
               type="text"
               placeholder="Search products..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              value={filters.search}
+              onChange={(e) =>
+                dispatch({ type: "SET_SEARCH", payload: e.target.value })
+              }
               className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             />
           </div>
 
           {/* Category Filter */}
           <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
+            value={filters.category}
+            onChange={(e) =>
+              dispatch({ type: "SET_CATEGORY", payload: e.target.value })
+            }
             className="px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
           >
             <option value="">All Categories</option>
@@ -93,11 +148,10 @@ export default function ProductsPage() {
 
           {/* Sort */}
           <select
-            value={`${sortBy}-${sortOrder}`}
+            value={`${filters.sortBy}-${filters.sortOrder}`}
             onChange={(e) => {
               const [by, order] = e.target.value.split("-");
-              setSortBy(by);
-              setSortOrder(order);
+              dispatch({ type: "SET_SORT", payload: { by, order } });
             }}
             className="px-4 py-2.5 border border-gray-200 rounded-xl text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500 bg-white"
           >
@@ -120,13 +174,13 @@ export default function ProductsPage() {
         <>
           {/* Product Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
-            {paginatedProducts.map((product) => (
+            {results.data.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
 
           {/* Empty State */}
-          {paginatedProducts.length === 0 && (
+          {results.data.length === 0 && (
             <div className="text-center py-16">
               <svg
                 className="w-16 h-16 text-gray-300 mx-auto mb-4"
@@ -146,22 +200,29 @@ export default function ProductsPage() {
           )}
 
           {/* Pagination */}
-          {totalPages > 1 && (
+          {results.totalPages > 1 && (
             <div className="flex items-center justify-center gap-2">
               <button
-                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                disabled={currentPage === 1}
+                onClick={() =>
+                  dispatch({
+                    type: "SET_PAGE",
+                    payload: Math.max(1, filters.page - 1),
+                  })
+                }
+                disabled={filters.page === 1}
                 className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 Previous
               </button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+              {Array.from({ length: results.totalPages }, (_, i) => i + 1).map(
                 (pageNum) => (
                   <button
                     key={pageNum}
-                    onClick={() => setCurrentPage(pageNum)}
+                    onClick={() =>
+                      dispatch({ type: "SET_PAGE", payload: pageNum })
+                    }
                     className={`w-10 h-10 rounded-lg text-sm font-medium transition-colors ${
-                      currentPage === pageNum
+                      filters.page === pageNum
                         ? "bg-primary-600 text-white"
                         : "text-gray-600 hover:bg-gray-50"
                     }`}
@@ -172,9 +233,12 @@ export default function ProductsPage() {
               )}
               <button
                 onClick={() =>
-                  setCurrentPage((p) => Math.min(totalPages, p + 1))
+                  dispatch({
+                    type: "SET_PAGE",
+                    payload: Math.min(results.totalPages, filters.page + 1),
+                  })
                 }
-                disabled={currentPage === totalPages}
+                disabled={filters.page === results.totalPages}
                 className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 Next
